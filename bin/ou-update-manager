@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# OU Update Manager launcher
+set -euo pipefail
+SELF="$(readlink -f -- "${BASH_SOURCE[0]}")"
+HERE="$(cd -- "$(dirname -- "$SELF")/.." && pwd)"
+export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
+exec python3 -m ou_update_manager.main "$@"
