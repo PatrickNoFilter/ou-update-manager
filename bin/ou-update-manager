@@ -4,4 +4,9 @@ set -euo pipefail
 SELF="$(readlink -f -- "${BASH_SOURCE[0]}")"
 HERE="$(cd -- "$(dirname -- "$SELF")/.." && pwd)"
 export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
+# -P keeps the current directory out of sys.path, so starting the launcher from
+# inside another checkout cannot shadow the installed package.
+if python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)'; then
+    exec python3 -P -m ou_update_manager.main "$@"
+fi
 exec python3 -m ou_update_manager.main "$@"

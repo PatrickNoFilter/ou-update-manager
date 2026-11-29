@@ -27,17 +27,23 @@ except (ValueError, ImportError):  # pragma: no cover
     _HAS_INDICATOR = False
 
 
+# Icon *names* (no extension).  The status notifier host resolves them from
+# the icon theme path we hand to the indicator; passing an absolute path here
+# is not portable (the XFCE systray host silently draws nothing).
 ICON_FOR_LEVEL = {
-    "SAFE": "oum-ok.svg",
-    "LOW": "oum-updates.svg",
-    "MODERATE": "oum-warn.svg",
-    "HIGH": "oum-warn.svg",
-    "CRITICAL": "oum-critical.svg",
-    "ERROR": "oum-critical.svg",
+    "SAFE": "oum-ok",
+    "LOW": "oum-updates",
+    "MODERATE": "oum-warn",
+    "HIGH": "oum-warn",
+    "CRITICAL": "oum-critical",
+    "ERROR": "oum-critical",
 }
 
 
 def icon_path(name: str) -> str:
+    """Absolute path for tools that take a filename (notify-send, StatusIcon)."""
+    if not name.endswith(".svg"):
+        name += ".svg"
     return os.path.join(ASSETS, name)
 
 
@@ -88,13 +94,15 @@ class Tray:
     def _build_indicator(self) -> None:
         self.indicator = AppIndicator.Indicator.new(
             APP_ID, "oum-ok", AppIndicator.IndicatorCategory.SYSTEM_SERVICES)
+        # Let the host find our icons by name.
+        self.indicator.set_icon_theme_path(ASSETS)
         self.indicator.set_status(AppIndicator.IndicatorStatus.ACTIVE)
         self.indicator.set_menu(self.menu)
-        self.indicator.set_icon_full(icon_path("oum-ok.svg"), "OU Update Manager")
+        self.indicator.set_icon_full("oum-ok", "OU Update Manager")
 
     def _build_status_icon(self) -> None:
         self.status_icon = Gtk.StatusIcon()
-        self.status_icon.set_from_file(icon_path("oum-ok.svg"))
+        self.status_icon.set_from_file(icon_path("oum-ok"))
         self.status_icon.set_tooltip_text("OU Update Manager")
         self.status_icon.connect("popup-menu",
                                  lambda icon, button, t: self.menu.popup(None, None, None,
@@ -104,18 +112,17 @@ class Tray:
 
     # ------------------------------------------------------------------ #
     def _apply_icon(self, name: str, tooltip: str) -> None:
-        path = icon_path(name)
         if self.indicator:
-            self.indicator.set_icon_full(path, tooltip)
+            self.indicator.set_icon_full(name, tooltip)
             self.indicator.set_title(tooltip)
         if self.status_icon:
-            self.status_icon.set_from_file(path)
+            self.status_icon.set_from_file(icon_path(name))
             self.status_icon.set_tooltip_text(tooltip)
 
     def set_state(self, result: CheckResult | None, busy: bool = False) -> None:
         if busy:
             self.header.set_label("Checking for updates…")
-            self._apply_icon("oum-updates.svg", "OU Update Manager — checking…")
+            self._apply_icon("oum-updates", "OU Update Manager — checking…")
             return
 
         if result is None:
@@ -131,7 +138,7 @@ class Tray:
 
         if not result.has_updates:
             self.header.set_label("Up to date")
-            self._apply_icon("oum-ok.svg", "OU Update Manager: system is up to date")
+            self._apply_icon("oum-ok", "OU Update Manager: system is up to date")
             self.items["safe"].set_sensitive(False)
             self.items["safe"].set_label("Install safe updates")
             return
@@ -142,7 +149,7 @@ class Tray:
                    f"Overall risk: {result.level} ({result.overall}/100)")
         if result.impact.reboot:
             tooltip += "\nReboot required afterwards"
-        self._apply_icon(ICON_FOR_LEVEL.get(result.level, "oum-updates.svg"), tooltip)
+        self._apply_icon(ICON_FOR_LEVEL.get(result.level, "oum-updates"), tooltip)
 
         safe = self.app.safe_count(result)
         self.items["safe"].set_label(f"Install {safe} safe update{'s' if safe != 1 else ''}"

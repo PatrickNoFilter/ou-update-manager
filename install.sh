@@ -34,6 +34,11 @@ done
 cat > "$BINDIR/ou-update-manager" <<EOF
 #!/usr/bin/env bash
 export PYTHONPATH="$APPDIR\${PYTHONPATH:+:\$PYTHONPATH}"
+# -P keeps the current directory out of sys.path so a local checkout cannot
+# shadow the installed package.
+if python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)'; then
+    exec python3 -P -m ou_update_manager.main "\$@"
+fi
 exec python3 -m ou_update_manager.main "\$@"
 EOF
 chmod +x "$BINDIR/ou-update-manager"
