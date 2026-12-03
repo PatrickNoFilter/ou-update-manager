@@ -76,6 +76,10 @@ class Tray:
         self.items["check"].connect("activate", lambda *_: self.app.refresh(force=True))
         self.menu.append(self.items["check"])
 
+        self.items["refresh_apt"] = Gtk.MenuItem(label="Refresh package lists (apt-get update)")
+        self.items["refresh_apt"].connect("activate", lambda *_: self.app.refresh_package_lists())
+        self.menu.append(self.items["refresh_apt"])
+
         self.items["safe"] = Gtk.MenuItem(label="Install safe updates")
         self.items["safe"].connect("activate", lambda *_: self.app.apply_safe())
         self.items["safe"].set_sensitive(False)

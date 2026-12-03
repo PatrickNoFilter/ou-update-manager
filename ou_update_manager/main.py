@@ -10,6 +10,7 @@ import threading
 import time
 
 from . import APP_ID, APP_NAME, __version__, apply, core, data, report, util
+from .apply_dialog import launch_apply_dialog, refresh_package_lists_gui
 
 
 # --------------------------------------------------------------------------- #
@@ -209,6 +210,25 @@ def run_gui(demo: bool = False, start_hidden: bool = False) -> int:
                 self.window.set_loading(True)
             threading.Thread(target=self._worker, daemon=True).start()
 
+        def refresh_package_lists(self):
+            """Run apt-get update with GUI password prompt, then refresh."""
+            if self._busy or self._applying:
+                return
+            parent = self.window if self.window else None
+            refresh_package_lists_gui(parent, on_done=self._on_refresh_done)
+
+        def _on_refresh_done(self, ok: bool, msg: str):
+            if ok:
+                util.log(f"Manual apt refresh succeeded: {msg}")
+                if self.tray:
+                    self.tray.notify("Package lists refreshed", "Checking for updates…", "normal")
+            else:
+                util.log(f"Manual apt refresh failed: {msg}")
+                if self.tray:
+                    self.tray.notify("Refresh failed", msg, "normal")
+            # After refresh, do a full check
+            self.refresh(force=True)
+
         def _worker(self):
             result, error = None, ""
             try:
@@ -322,15 +342,10 @@ def run_gui(demo: bool = False, start_hidden: bool = False) -> int:
             def done(returncode: int, script: str):
                 GLib.idle_add(self._apply_finished, returncode, script)
 
-            ok, msg = apply.launch(names, self.config, all_upgrade=all_upgrade,
-                                   on_done=done)
-            if ok:
-                if self.tray:
-                    self.tray.notify(
-                        "Update started",
-                        "Authenticate if prompted. The update list refreshes automatically "
-                        "when the upgrade finishes.", "normal")
-            else:
+            parent = self.window if self.window else None
+            ok, msg = launch_apply_dialog(parent, names, self.config, all_upgrade=all_upgrade,
+                                          on_done=done)
+            if not ok:
                 self._applying = False
                 if self.window:
                     self.window.set_applying(False)
@@ -338,6 +353,11 @@ def run_gui(demo: bool = False, start_hidden: bool = False) -> int:
                 if self.tray:
                     self.tray.set_state(self.result)
                 self._info("Could not start the update", msg, error=True)
+            elif self.tray:
+                self.tray.notify(
+                    "Update started",
+                    "Authenticate if prompted. The update list refreshes automatically "
+                    "when the upgrade finishes.", "normal")
 
         def _apply_finished(self, returncode: int, script: str):
             self._applying = False

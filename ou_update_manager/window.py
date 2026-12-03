@@ -13,6 +13,7 @@ from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 from . import data, report, util  # noqa: E402
 from .core import CheckResult  # noqa: E402
+from .apply_dialog import launch_apply_dialog, refresh_package_lists_gui  # noqa: E402
 
 COL_SCORE, COL_LEVEL, COL_PKG, COL_VERSION, COL_COMPONENT, COL_RESTART, COL_INUSE = range(7)
 
@@ -67,6 +68,13 @@ class UpdateWindow(Gtk.ApplicationWindow):
         self.refresh_btn.set_tooltip_text("Check for updates again")
         self.refresh_btn.connect("clicked", lambda *_: self.app.refresh(force=True))
         hb.pack_start(self.refresh_btn)
+
+        self.refresh_apt_btn = Gtk.Button()
+        self.refresh_apt_btn.set_image(Gtk.Image.new_from_icon_name(
+            "system-software-update-symbolic", Gtk.IconSize.BUTTON))
+        self.refresh_apt_btn.set_tooltip_text("Refresh package lists (apt-get update)")
+        self.refresh_apt_btn.connect("clicked", lambda *_: self.app.refresh_package_lists())
+        hb.pack_start(self.refresh_apt_btn)
 
         self.export_btn = Gtk.Button()
         self.export_btn.set_image(Gtk.Image.new_from_icon_name(
