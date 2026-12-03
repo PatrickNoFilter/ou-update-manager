@@ -280,9 +280,22 @@ class UpdateWindow(Gtk.ApplicationWindow):
             self.spinner.start()
             self.summary_label.set_text(message or "Checking for updates…")
             self.pill.set_text("…")
+            self._set_actions_enabled(False)
         else:
             self.spinner.stop()
         self.status.set_text(message if loading else self.status.get_text())
+
+    def set_applying(self, applying: bool) -> None:
+        """Lock the update actions while an upgrade is running."""
+        self.refresh_btn.set_sensitive(not applying)
+        self.export_btn.set_sensitive(not applying)
+        self.btn_selected.set_sensitive(not applying)
+        self.btn_all.set_sensitive(not applying)
+        self.btn_safe.set_sensitive(not applying and self._safe_count() > 0)
+        if applying:
+            self.spinner.start()
+            self.summary_label.set_text("Applying updates…")
+            self.pill.set_text("…")
 
     def show_result(self, result: CheckResult) -> None:
         self.result = result

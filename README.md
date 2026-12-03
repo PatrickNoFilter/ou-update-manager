@@ -84,9 +84,12 @@ guessing.
 - **Recovery card** — a printable text file with the commands that work when
   the GUI is gone.
 - **Safe apply pipeline**: snapshots `dpkg --get-selections`, backs up `/etc`,
-  runs `apt-get` in a visible terminal with `--force-confold` (your config
-  edits are kept), and auto-runs `dpkg --configure -a` + `apt-get -f install`
-  if anything fails.
+  runs `apt-get` through PolicyKit (`pkexec`) with `--force-confold` (your
+  config edits are kept), and auto-runs `dpkg --configure -a` + `apt-get -f
+  install` if anything fails. No terminal or manual `sudo` command is needed.
+  The window and tray refresh themselves as soon as the upgrade finishes.
+  If you prefer a visible terminal, set `"terminal"` in the config and the
+  script is opened there instead.
 - **Reports**: text, styled HTML, and JSON — for archiving or diffing.
 - **No daemon, no root at rest.** It runs as your user and elevates only when
   it actually applies updates.
@@ -143,11 +146,24 @@ Use `--demo` to see a populated report without changing anything.
   "notify_only_when_changed": true,
   "keep_local_config": true,
   "backup_etc": true,
+  "auto_refresh_apt": true,
   "safe_only_threshold": 39,
   "terminal": ""
 }
 ```
 
+- `auto_refresh_apt` — run `apt-get update` before every check so new updates
+  appear without clicking anything. The background refresh is silent when a
+  scoped sudoers rule exists:
+
+  ```
+  # /etc/sudoers.d/ou-update-manager
+  %sudo ALL=(root) NOPASSWD: /usr/bin/apt-get update
+  ```
+
+  Without that rule the automatic refresh is skipped and the app uses the
+  package lists already on disk. Never put your password in `.bashrc` or an
+  environment variable.
 - `safe_only_threshold` — the highest score that "Install safe updates" will
   accept. Default 39 = SAFE + LOW only.
 - `keep_local_config` — pass `--force-confold` to dpkg so your edited config

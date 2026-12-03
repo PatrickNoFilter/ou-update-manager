@@ -119,10 +119,11 @@ class Tray:
             self.status_icon.set_from_file(icon_path(name))
             self.status_icon.set_tooltip_text(tooltip)
 
-    def set_state(self, result: CheckResult | None, busy: bool = False) -> None:
+    def set_state(self, result: CheckResult | None, busy: bool = False,
+                  busy_text: str = "Checking for updates…") -> None:
         if busy:
-            self.header.set_label("Checking for updates…")
-            self._apply_icon("oum-updates", "OU Update Manager — checking…")
+            self.header.set_label(busy_text)
+            self._apply_icon("oum-updates", f"OU Update Manager — {busy_text.rstrip('…')}")
             return
 
         if result is None:

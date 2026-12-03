@@ -28,7 +28,7 @@ DEFAULT_CONFIG = {
     "notify_only_when_changed": True,
     "keep_local_config": True,       # pass --force-confold to dpkg
     "backup_etc": True,              # tar /etc before applying
-    "auto_refresh_apt": False,       # run apt-get update before checking
+    "auto_refresh_apt": True,        # run apt-get update before checking
     "safe_only_threshold": 39,       # "install safe updates" installs <= this score
     "terminal": "",                  # override terminal command
 }

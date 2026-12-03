@@ -6,7 +6,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from ou_update_manager import core, data, demo, mitigation, report, risk, util  # noqa: E402
+from ou_update_manager import apply, core, data, demo, mitigation, report, risk, util  # noqa: E402
 
 FAILS = []
 
@@ -85,9 +85,23 @@ def test_reports():
     check("dpkg --configure -a" in card, "recovery card includes dpkg repair")
 
 
+def test_apply_script():
+    print("apply pipeline")
+    script = apply.build_script(["bash"], {}, status_path="/tmp/ou-test.status")
+    check("apt-get install -y --no-install-recommends bash" in script,
+          "generated install command")
+    check("--force-confold" in script, "keeps local config files")
+    check('echo "$rc" > "$STATUS"' in script, "records the exit status for the GUI")
+    check('STATE="$HOME' not in script, "state path does not depend on sudo's HOME")
+    check("chown -R \"$OWNER\"" in script, "hands state files back to the user")
+
+    full = apply.build_script([], {}, all_upgrade=True, status_path="/tmp/ou-test.status")
+    check("apt-get dist-upgrade -y" in full, "generated full-upgrade command")
+
+
 def test_empty_plan():
     print("empty plan")
-    result = core.run_check(deep=False, demo=False)
+    result = core.run_check(deep=False, demo=False, refresh=False)
     if result.error:
         print(f"  skip (apt unavailable: {result.error})")
         return
@@ -103,6 +117,7 @@ def main():
     test_classification()
     test_scoring()
     test_reports()
+    test_apply_script()
     test_empty_plan()
     print()
     if FAILS:
