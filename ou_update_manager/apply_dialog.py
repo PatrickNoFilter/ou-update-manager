@@ -130,12 +130,15 @@ class ApplyDialog(Gtk.Dialog):
     def _start_apply(self) -> None:
         # Build script
         from .apply import build_script, write_script
+        self._script_path = write_script("")  # reserve path first
+        self._status_path = self._script_path + ".status"
         script_text = build_script(
             self._packages, self._config, self._all_upgrade,
-            status_path=None  # we'll set our own
+            status_path=self._status_path
         )
-        self._script_path = write_script(script_text)
-        self._status_path = self._script_path + ".status"
+        # Rewrite with correct status path
+        with open(self._script_path, "w", encoding="utf-8") as fh:
+            fh.write(script_text)
 
         try:
             os.unlink(self._status_path)
@@ -242,13 +245,19 @@ class ApplyDialog(Gtk.Dialog):
     def _get_current_phase(self) -> str:
         """Extract the current phase from the apply log."""
         try:
-            log_path = self._script_path + ".log"
+            import glob
+            log_dir = os.path.join(util.STATE_DIR, "logs")
+            log_files = glob.glob(os.path.join(log_dir, "apply-*.log"))
+            if not log_files:
+                return ""
+            # Get the most recent log file
+            log_path = max(log_files, key=os.path.getmtime)
             with open(log_path, "r", encoding="utf-8") as fh:
                 lines = fh.readlines()
                 for line in reversed(lines[-50:]):
                     if line.startswith(">>"):
                         return line[2:].strip()
-        except (OSError, IndexError):
+        except (OSError, IndexError, ValueError):
             pass
         return ""
 
