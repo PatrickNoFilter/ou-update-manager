@@ -130,6 +130,7 @@ def run_gui(demo: bool = False, start_hidden: bool = False) -> int:
     from gi.repository import Gio, GLib, Gtk
 
     from .tray import Tray
+    from .theme import decorate as theme_decorate
     from .window import UpdateWindow
 
     class OUUpdateManagerApp(Gtk.Application):
@@ -411,6 +412,7 @@ def run_gui(demo: bool = False, start_hidden: bool = False) -> int:
                                     message_type=Gtk.MessageType.ERROR if error
                                     else Gtk.MessageType.INFO,
                                     buttons=Gtk.ButtonsType.OK, text=title)
+            theme_decorate(dlg)
             dlg.format_secondary_text(message)
             dlg.run()
             dlg.destroy()
@@ -419,6 +421,7 @@ def run_gui(demo: bool = False, start_hidden: bool = False) -> int:
             dlg = Gtk.MessageDialog(transient_for=self.window, modal=True,
                                     message_type=Gtk.MessageType.WARNING,
                                     buttons=Gtk.ButtonsType.NONE, text=title)
+            theme_decorate(dlg)
             dlg.format_secondary_text(message)
             dlg.add_button("Cancel", Gtk.ResponseType.CANCEL)
             dlg.add_button("Continue", Gtk.ResponseType.OK)

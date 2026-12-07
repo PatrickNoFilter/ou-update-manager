@@ -11,7 +11,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Pango", "1.0")
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
-from . import data, report, util  # noqa: E402
+from . import data, report, theme, util  # noqa: E402
 from .core import CheckResult  # noqa: E402
 from .apply_dialog import launch_apply_dialog, refresh_package_lists_gui  # noqa: E402
 
@@ -43,6 +43,7 @@ class UpdateWindow(Gtk.ApplicationWindow):
 
         self.set_default_size(1120, 760)
         self.set_icon_name("software-update-available")
+        theme.decorate(self)
 
         provider = Gtk.CssProvider()
         provider.load_from_data(CSS)

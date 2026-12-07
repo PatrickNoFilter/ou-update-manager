@@ -13,7 +13,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
-from . import util  # noqa: E402
+from . import theme, util  # noqa: E402
 
 
 class ApplyDialog(Gtk.Dialog):
@@ -28,6 +28,7 @@ class ApplyDialog(Gtk.Dialog):
         self.set_default_size(700, 500)
         self.set_resizable(True)
         self.set_icon_name("software-update-urgent")
+        theme.decorate(self)
 
         self._packages = packages
         self._config = config
@@ -333,6 +334,7 @@ def refresh_package_lists_gui(parent, on_done=None) -> bool:
     )
     dialog.set_default_size(400, 200)
     dialog.set_icon_name("software-update-available")
+    theme.decorate(dialog)
 
     box = dialog.get_content_area()
     box.set_spacing(12)
