@@ -62,16 +62,18 @@ class UpdateWindow(Gtk.ApplicationWindow):
         hb.props.subtitle = "update risk assessment"
         self.set_titlebar(hb)
 
-        self.refresh_btn = Gtk.Button()
+        self.refresh_btn = Gtk.Button(label="Refresh Update")
         self.refresh_btn.set_image(Gtk.Image.new_from_icon_name(
             "view-refresh-symbolic", Gtk.IconSize.BUTTON))
+        self.refresh_btn.set_always_show_image(True)
         self.refresh_btn.set_tooltip_text("Check for updates again")
         self.refresh_btn.connect("clicked", lambda *_: self.app.refresh(force=True))
         hb.pack_start(self.refresh_btn)
 
-        self.refresh_apt_btn = Gtk.Button()
+        self.refresh_apt_btn = Gtk.Button(label="Refresh Package Lists")
         self.refresh_apt_btn.set_image(Gtk.Image.new_from_icon_name(
             "system-software-update-symbolic", Gtk.IconSize.BUTTON))
+        self.refresh_apt_btn.set_always_show_image(True)
         self.refresh_apt_btn.set_tooltip_text("Refresh package lists (apt-get update)")
         self.refresh_apt_btn.connect("clicked", lambda *_: self.app.refresh_package_lists())
         hb.pack_start(self.refresh_apt_btn)
