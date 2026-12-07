@@ -30,6 +30,7 @@ except (ValueError, ImportError):  # pragma: no cover
 # Icon *names* (no extension).  The status notifier host resolves them from
 # the icon theme path we hand to the indicator; passing an absolute path here
 # is not portable (the XFCE systray host silently draws nothing).
+# The coloured set is used by desktop notifications.
 ICON_FOR_LEVEL = {
     "SAFE": "oum-ok",
     "LOW": "oum-updates",
@@ -38,6 +39,19 @@ ICON_FOR_LEVEL = {
     "CRITICAL": "oum-critical",
     "ERROR": "oum-critical",
 }
+
+# Tray glyphs are white on a transparent background so the panel background
+# shows through and the icon matches the other symbolic panel icons.
+TRAY_ICON_FOR_LEVEL = {
+    "SAFE": "oum-tray-ok",
+    "LOW": "oum-tray-updates",
+    "MODERATE": "oum-tray-warn",
+    "HIGH": "oum-tray-warn",
+    "CRITICAL": "oum-tray-critical",
+    "ERROR": "oum-tray-critical",
+}
+TRAY_ICON_IDLE = "oum-tray-idle"
+TRAY_ICON_BUSY = "oum-tray-busy"
 
 
 def icon_path(name: str) -> str:
@@ -97,16 +111,16 @@ class Tray:
 
     def _build_indicator(self) -> None:
         self.indicator = AppIndicator.Indicator.new(
-            APP_ID, "oum-ok", AppIndicator.IndicatorCategory.SYSTEM_SERVICES)
+            APP_ID, TRAY_ICON_IDLE, AppIndicator.IndicatorCategory.SYSTEM_SERVICES)
         # Let the host find our icons by name.
         self.indicator.set_icon_theme_path(ASSETS)
         self.indicator.set_status(AppIndicator.IndicatorStatus.ACTIVE)
         self.indicator.set_menu(self.menu)
-        self.indicator.set_icon_full("oum-ok", "OU Update Manager")
+        self.indicator.set_icon_full(TRAY_ICON_IDLE, "OU Update Manager")
 
     def _build_status_icon(self) -> None:
         self.status_icon = Gtk.StatusIcon()
-        self.status_icon.set_from_file(icon_path("oum-ok"))
+        self.status_icon.set_from_file(icon_path(TRAY_ICON_IDLE))
         self.status_icon.set_tooltip_text("OU Update Manager")
         self.status_icon.connect("popup-menu",
                                  lambda icon, button, t: self.menu.popup(None, None, None,
@@ -127,23 +141,27 @@ class Tray:
                   busy_text: str = "Checking for updates…") -> None:
         if busy:
             self.header.set_label(busy_text)
-            self._apply_icon("oum-updates", f"OU Update Manager — {busy_text.rstrip('…')}")
+            self._apply_icon(TRAY_ICON_BUSY,
+                             f"OU Update Manager — {busy_text.rstrip('…')}")
             return
 
         if result is None:
             self.header.set_label("OU Update Manager — not checked yet")
+            self._apply_icon(TRAY_ICON_IDLE, "OU Update Manager: not checked yet")
             self.items["safe"].set_sensitive(False)
             return
 
         if result.error:
             self.header.set_label("OU Update Manager — check failed")
-            self._apply_icon(ICON_FOR_LEVEL["ERROR"], f"OU Update Manager: {result.error}")
+            self._apply_icon(TRAY_ICON_FOR_LEVEL["ERROR"],
+                             f"OU Update Manager: {result.error}")
             self.items["safe"].set_sensitive(False)
             return
 
         if not result.has_updates:
             self.header.set_label("Up to date")
-            self._apply_icon("oum-ok", "OU Update Manager: system is up to date")
+            self._apply_icon(TRAY_ICON_FOR_LEVEL["SAFE"],
+                             "OU Update Manager: system is up to date")
             self.items["safe"].set_sensitive(False)
             self.items["safe"].set_label("Install safe updates")
             return
@@ -154,7 +172,8 @@ class Tray:
                    f"Overall risk: {result.level} ({result.overall}/100)")
         if result.impact.reboot:
             tooltip += "\nReboot required afterwards"
-        self._apply_icon(ICON_FOR_LEVEL.get(result.level, "oum-updates"), tooltip)
+        self._apply_icon(TRAY_ICON_FOR_LEVEL.get(result.level, "oum-tray-updates"),
+                         tooltip)
 
         safe = self.app.safe_count(result)
         self.items["safe"].set_label(f"Install {safe} safe update{'s' if safe != 1 else ''}"

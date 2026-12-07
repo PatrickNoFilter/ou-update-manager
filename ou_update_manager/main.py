@@ -214,6 +214,9 @@ def run_gui(demo: bool = False, start_hidden: bool = False) -> int:
             """Run apt-get update with GUI password prompt, then refresh."""
             if self._busy or self._applying:
                 return
+            if self.tray:
+                self.tray.set_state(None, busy=True,
+                                    busy_text="Refreshing package lists…")
             parent = self.window if self.window else None
             refresh_package_lists_gui(parent, on_done=self._on_refresh_done)
 
