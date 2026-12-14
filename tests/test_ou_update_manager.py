@@ -6,7 +6,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from ou_update_manager import apply, core, data, demo, mitigation, report, risk, util  # noqa: E402
+from ou_update_manager import apply, apt_backend, core, data, demo, mitigation, report, risk, util  # noqa: E402
 
 FAILS = []
 
@@ -98,6 +98,17 @@ def test_apply_script():
     full = apply.build_script([], {}, all_upgrade=True, status_path="/tmp/ou-test.status")
     check("apt-get dist-upgrade -y" in full, "generated full-upgrade command")
 
+def test_apt_simulation_parsing():
+    print("apt simulation parsing")
+    m = apt_backend._INST_RE.match("Inst curl [8.0.1-1] (8.0.2-1 Debian:12.5 [amd64])")
+    check(m is not None and m.group(1) == "curl" and m.group(4) == "Debian:12.5", "single-word origin")
+    m = apt_backend._INST_RE.match("Inst ou-desktop [0.1.1] (0.1.2 OU Linux apps:stable [amd64])")
+    check(m is not None, "spaced origin still matches")
+    check(m is not None and m.group(1) == "ou-desktop" and m.group(3) == "0.1.2"
+          and m.group(4) == "OU Linux apps:stable" and m.group(5) == "amd64", "spaced origin fields")
+    m = apt_backend._INST_RE.match("Inst newpkg (1.0 OU Linux apps:stable [amd64])")
+    check(m is not None and m.group(2) is None and m.group(3) == "1.0", "new package without old version")
+
 
 def test_empty_plan():
     print("empty plan")
@@ -118,6 +129,7 @@ def main():
     test_scoring()
     test_reports()
     test_apply_script()
+    test_apt_simulation_parsing()
     test_empty_plan()
     print()
     if FAILS:
