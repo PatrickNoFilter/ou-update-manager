@@ -13,7 +13,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from . import APP_ID, util  # noqa: E402
+from . import APP_ID, privileges, util  # noqa: E402
 from .core import CheckResult  # noqa: E402
 
 ASSETS = os.path.join(util.APP_DIR, "assets")
@@ -93,6 +93,13 @@ class Tray:
         self.items["refresh_apt"] = Gtk.MenuItem(label="Refresh package lists (apt-get update)")
         self.items["refresh_apt"].connect("activate", lambda *_: self.app.refresh_package_lists())
         self.menu.append(self.items["refresh_apt"])
+
+        self.items["silent_refresh"] = Gtk.CheckMenuItem(
+            label="Refresh package lists silently at startup")
+        self.items["silent_refresh"].set_active(privileges.is_installed())
+        self._silent_handler = self.items["silent_refresh"].connect(
+            "toggled", lambda item: self.app.set_silent_refresh(item.get_active()))
+        self.menu.append(self.items["silent_refresh"])
 
         self.items["safe"] = Gtk.MenuItem(label="Install safe updates")
         self.items["safe"].connect("activate", lambda *_: self.app.apply_safe())

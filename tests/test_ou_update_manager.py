@@ -123,6 +123,36 @@ def test_empty_plan():
     check("up to date" in result.text().lower(), "empty report says up to date")
 
 
+def test_privileges():
+    print("silent refresh sudoers rule")
+    import subprocess
+    from unittest import mock
+    from ou_update_manager import privileges
+
+    rule = privileges.rule_text("alice")
+    check("alice ALL=(root) NOPASSWD: /usr/bin/apt-get update" in rule,
+          "rule is scoped to apt-get update")
+    check("NOPASSWD: ALL" not in rule, "no blanket NOPASSWD")
+
+    state = {"installed": False}
+
+    def fake_run(cmd, timeout=0, **kw):
+        if cmd and cmd[0].endswith("pkexec"):
+            state["installed"] = True
+            check(cmd[1:5] == ["/usr/bin/install", "-m", "0440", "-o"], "installed 0440 as root")
+            check(cmd[-1] == privileges.RULE_PATH, "writes the drop-in path")
+        return subprocess.CompletedProcess(cmd, 0)
+
+    with mock.patch.object(privileges, "is_installed", side_effect=lambda: state["installed"]), \
+         mock.patch.object(privileges.util, "which", side_effect=lambda n: f"/usr/bin/{n}"), \
+         mock.patch.object(privileges, "_validate", return_value=(True, "")), \
+         mock.patch.object(privileges.util, "run", side_effect=fake_run):
+        ok, _msg = privileges.install(interactive=False)
+        check(not ok, "non-interactive install refuses without a password")
+        ok, _msg = privileges.install(interactive=True)
+        check(ok, "interactive install succeeds through pkexec")
+
+
 def main():
     test_versions()
     test_classification()
@@ -130,6 +160,7 @@ def main():
     test_reports()
     test_apply_script()
     test_apt_simulation_parsing()
+    test_privileges()
     test_empty_plan()
     print()
     if FAILS:

@@ -162,8 +162,10 @@ Use `--demo` to see a populated report without changing anything.
   ```
 
   Without that rule the automatic refresh is skipped and the app uses the
-  package lists already on disk. Never put your password in `.bashrc` or an
-  environment variable.
+  package lists already on disk. The tray menu's *Refresh package lists
+  silently at startup* checkbox installs or removes this rule for you
+  (pkexec asks for the password once, in the system dialog). The app never
+  stores your password. Never put it in `.bashrc` or an environment variable.
 - `safe_only_threshold` — the highest score that "Install safe updates" will
   accept. Default 39 = SAFE + LOW only.
 - `keep_local_config` — pass `--force-confold` to dpkg so your edited config

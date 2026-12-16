@@ -9,7 +9,7 @@ import sys
 import threading
 import time
 
-from . import APP_ID, APP_NAME, __version__, apply, core, data, report, util
+from . import APP_ID, APP_NAME, __version__, apply, core, data, privileges, report, util
 from .apply_dialog import launch_apply_dialog, refresh_package_lists_gui
 
 
@@ -232,6 +232,42 @@ def run_gui(demo: bool = False, start_hidden: bool = False) -> int:
                     self.tray.notify("Refresh failed", msg, "normal")
             # After refresh, do a full check
             self.refresh(force=True)
+
+        def set_silent_refresh(self, enabled: bool):
+            """Install/remove the scoped sudoers rule for the startup refresh."""
+            if getattr(self, "_silent_busy", False):
+                return
+            self._silent_busy = True
+            if self.tray:
+                self.tray.set_state(None, busy=True,
+                                    busy_text=("Enabling silent refresh…" if enabled
+                                               else "Disabling silent refresh…"))
+
+            def work():
+                if enabled:
+                    ok, msg = privileges.install(interactive=True)
+                else:
+                    ok, msg = privileges.remove(interactive=True)
+                GLib.idle_add(self._silent_refresh_done, ok, msg)
+
+            threading.Thread(target=work, daemon=True).start()
+
+        def _silent_refresh_done(self, ok: bool, msg: str):
+            self._silent_busy = False
+            if self.tray:
+                item = self.tray.items.get("silent_refresh")
+                if item is not None:
+                    handler = self.tray._silent_handler
+                    item.handler_block(handler)
+                    item.set_active(privileges.is_installed())
+                    item.handler_unblock(handler)
+                self.tray.set_state(None)
+                self.tray.notify("Silent package-list refresh" if ok else "Could not change it",
+                                 msg, "normal")
+            util.log(f"silent refresh: {msg}")
+            if ok:
+                self.refresh(force=True)
+            return False
 
         def _worker(self):
             result, error = None, ""
